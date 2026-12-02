@@ -4,9 +4,10 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 slides=[
  dict(media='media/s1.mp4', kind='video', text='01', size='min(34vh,50vw)', pos='tr',
       sub=['well, the','jerk store','called...'],
-      freeze=True),  # first click stops the video on its current frame, the next one advances
+      # steps: each click does the next step before moving on. 'freeze' stops the video; a file name fades that image in under the same text
+      steps=['freeze','media/s1b.jpeg']),
  dict(media='media/s2.jpeg', kind='img', text='02', size='min(34vh,50vw)', pos='tr',
-      sub=['לא לוקחים','מפתח של חביתוש'], rtl=True),
+      sub=['לא לוקחים','מפתח של חביתוש'], rtl=True, steps=['media/s2b.jpeg']),
 ]
 def b64(p): return base64.b64encode(open(p,'rb').read()).decode()
 # Left side bearing (em) of each line's first glyph, so every line's ink starts exactly where the 0 starts
@@ -17,6 +18,8 @@ def sub(s):
     if not s.get('sub'): return ''
     if s.get('rtl'): return '<div class="sub rtl">'+''.join(f'<div style="margin-right:{-RSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
     return '<div class="sub">'+''.join(f'<div style="margin-left:{-LSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
+def steps_attr(s): return ' data-steps="'+' '.join('freeze' if x=='freeze' else 'img' for x in s.get('steps',[]))+'"'
+def alts(s): return ''.join(f'<div class="alt" data-step="{n}"><img class="media" src="data:image/jpeg;base64,{b64(x)}" alt=""></div>' for n,x in enumerate(s.get('steps',[]),1) if x!='freeze')
 sec=[]
 for s in slides:
     mime='video/mp4' if s['kind']=='video' else 'image/'+s['media'].split('.')[-1]
@@ -25,7 +28,7 @@ for s in slides:
         m=f'<video class="media" src="{data}" muted loop playsinline preload="auto"></video>'
     else:
         m=f'<img class="media" src="{data}" alt="">'
-    sec.append(f'<section class="slide {s["pos"]}"{" data-freeze" if s.get("freeze") else ""}>{m}<div class="txt" style="font-size:{s["size"]}">{s["text"]}{sub(s)}</div></section>')
+    sec.append(f'<section class="slide {s["pos"]}"{steps_attr(s)}>{m}{alts(s)}<div class="txt" style="font-size:{s["size"]}">{s["text"]}{sub(s)}</div></section>')
 HEB=b64('fonts/Heebo-Hebrew-VF.woff2')
 FONT=b64('fonts/RobotoMono-ExtraLight.ttf')
 html='''<!DOCTYPE html>
@@ -40,6 +43,9 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .slide{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility .5s;overflow:hidden;background:#000}
 .slide.on{opacity:1;visibility:visible}
 .media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* alt: image shown by a later step, with a soft dark corner behind the text */
+.alt{position:absolute;inset:0;opacity:0;transition:opacity .5s ease}.alt.on{opacity:1}
+.alt::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60vw 85vh at 100% 0,rgba(0,0,0,.5),rgba(0,0,0,.32) 45%,transparent)}
 .txt{position:absolute;color:#fff;font-family:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:200;line-height:1;text-shadow:0 2px 24px rgba(0,0,0,.35);direction:ltr}
 .center .txt{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
 /* tr: top right. Offsets come from the font's ink bounds: top/right put the ink 7vh from both edges;
@@ -52,10 +58,14 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 '''+'\n'.join(sec)+'''
 <script>
 const S=[...document.querySelectorAll('.slide')];let i=0;
-function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.frozen){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i+1}
-// data-freeze slides take two steps: playing, then frozen. Going back unfreezes first.
-const next=()=>{const s=S[i];if('freeze' in s.dataset&&!s.frozen){s.frozen=true;s.querySelector('video').pause()}else show(i+1)};
-const prev=()=>{const s=S[i];if(s.frozen){s.frozen=false;s.querySelector('video').play().catch(()=>{})}else show(i-1)};
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i+1}
+// Each slide walks through its data-steps before moving on; going back undoes them one by one.
+const steps=s=>s.dataset.steps?s.dataset.steps.split(' '):[];
+function setStep(s,n){s.step=n;const v=s.querySelector('video');
+if(v){if(steps(s).slice(0,n).includes('freeze'))v.pause();else v.play().catch(()=>{})}
+s.querySelectorAll('.alt').forEach(a=>a.classList.toggle('on',+a.dataset.step<=n))}
+const next=()=>{const s=S[i],n=s.step||0;n<steps(s).length?setStep(s,n+1):show(i+1)};
+const prev=()=>{const s=S[i],n=s.step||0;n>0?setStep(s,n-1):show(i-1)};
 addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
 else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
 else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
