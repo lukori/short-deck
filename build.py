@@ -13,8 +13,10 @@ slides=[
       sub=['stop','cleansing','my aura'], ltr=True, shade=True, steps=['media/s3b.png']),
  dict(kind='html', html=heinlein.html(), text='04', size='min(34vh,50vw)', pos='tr page',
       sub=['specialisation','is for insects'], ltr=True, steps=['marks']),  # 'marks' draws the highlights and slashes
- dict(media='media/s5.jpeg', kind='img', text='05', size='min(34vh,50vw)', pos='tr',
-      sub=['לא לוקחים','מפתח של חביתוש'], rtl=True, steps=['media/s5b.jpeg']),
+ dict(media='media/s5.mp4', kind='video', text='05', size='min(34vh,50vw)', pos='tr',
+      sub=['פגישת ההנחייה'], rtl=True, steps=['media/s5b.jpeg']),
+ dict(media='media/s6.jpeg', kind='img', text='06', size='min(34vh,50vw)', pos='tr',
+      sub=['לא לוקחים','מפתח של חביתוש'], rtl=True, steps=['media/s6b.jpeg']),
 ]
 def b64(p): return base64.b64encode(open(p,'rb').read()).decode()
 # Left side bearing (em) of each line's first glyph, so every line's ink starts exactly where the 0 starts
