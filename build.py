@@ -64,8 +64,8 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .tr .sub.fit.ltr{margin:0;line-height:1.1}
 .tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:0 0 0 auto;line-height:1.1}
 '''+heinlein.CSS+'''/* cover: the word Turing is centred on screen, 02 hangs as a superscript; luka starts at the T's ink */
-.coverpage .txt{display:none}
-.cover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;text-align:left;white-space:nowrap;color:#fff;font:200 min(5.6vh,9vw)/1.3 "Roboto Mono",ui-monospace,Menlo,monospace}
+.coverpage{background:#fff}.coverpage .txt{display:none}
+.cover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;text-align:left;white-space:nowrap;color:#000;font:200 min(5.6vh,9vw)/1.3 "Roboto Mono",ui-monospace,Menlo,monospace}
 .cover>div{position:relative}
 .cover .sup{position:absolute;left:100%;top:0;font-size:.5em;line-height:1;transform:translateY(.3em);margin-left:.08em}
 .cover .l2{margin-left:-.062em}
