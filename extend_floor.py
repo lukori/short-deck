@@ -1,8 +1,8 @@
-# Builds media/s2b.jpeg: crops the tube photo to 1500x1040 and extends the floor 175px on each side.
+# Builds media/s5b.jpeg: crops the tube photo to 1500x1040 and extends the floor 175px on each side.
 # Low frequencies come from the mirrored edge (continuous light), texture from another patch of floor (no visible symmetry).
 import numpy as np
 from PIL import Image, ImageFilter
-im=Image.open('originals/s2b.jpg').convert('RGB')
+im=Image.open('originals/s5b.jpg').convert('RGB')
 full=np.asarray(im).astype(float)
 blur=lambda a,r=35:np.asarray(Image.fromarray(np.clip(a,0,255).astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(float)
 # clone floor over the white wire at the right edge
@@ -25,4 +25,4 @@ def ext(right):
     return low*(1-r)+tex*r
 L,R=ext(False),ext(True)
 out=np.concatenate([L,c[:,F:-F],R],1)
-Image.fromarray(np.clip(out,0,255).astype('uint8')).resize((1920,1081),Image.LANCZOS).crop((0,0,1920,1080)).filter(ImageFilter.UnsharpMask(2,40,2)).save('media/s2b.jpeg',quality=92)
+Image.fromarray(np.clip(out,0,255).astype('uint8')).resize((1920,1081),Image.LANCZOS).crop((0,0,1920,1080)).filter(ImageFilter.UnsharpMask(2,40,2)).save('media/s5b.jpeg',quality=92)

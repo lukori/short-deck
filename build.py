@@ -6,17 +6,21 @@ slides=[
       sub=['well, the','jerk store','called...'],
       # steps: each click does the next step before moving on. 'freeze' stops the video; a file name fades that image in under the same text
       steps=['freeze','media/s1b.jpeg']),
- dict(media='media/s2.jpeg', kind='img', text='02', size='min(34vh,50vw)', pos='tr',
-      sub=['לא לוקחים','מפתח של חביתוש'], rtl=True, steps=['media/s2b.jpeg']),
+ dict(media='media/s2.mp4', kind='video', text='02', size='min(34vh,50vw)', pos='tr',
+      sub=['איזהו גיבור'], rtl=True),
+ dict(media='media/s5.jpeg', kind='img', text='05', size='min(34vh,50vw)', pos='tr',
+      sub=['לא לוקחים','מפתח של חביתוש'], rtl=True, steps=['media/s5b.jpeg']),
 ]
 def b64(p): return base64.b64encode(open(p,'rb').read()).decode()
 # Left side bearing (em) of each line's first glyph, so every line's ink starts exactly where the 0 starts
 # Right side bearing (em, Heebo 200) of each Hebrew line's first letter
-RSB={'ל':.0446,'מ':.0801}
+RSB={'ל':.0446,'מ':.0801,'א':.0539}
+# Right side bearing (em, Roboto Mono 200) of the number's last digit
+DIGIT={'2':.0967,'5':.0723}
 LSB={'w':.0342,'j':.0913,'c':.0830}
 def sub(s):
     if not s.get('sub'): return ''
-    if s.get('rtl'): return '<div class="sub rtl">'+''.join(f'<div style="margin-right:{-RSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
+    if s.get('rtl'): return '<div class="sub rtl" style="margin-right:'+f"{DIGIT[s['text'][-1]]/.16531:.4f}"+'em">'+''.join(f'<div style="margin-right:{-RSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
     return '<div class="sub">'+''.join(f'<div style="margin-left:{-LSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
 def steps_attr(s): return ' data-steps="'+' '.join('freeze' if x=='freeze' else 'img' for x in s.get('steps',[]))+'"'
 def alts(s): return ''.join(f'<div class="alt" data-step="{n}"><img class="media" src="data:image/jpeg;base64,{b64(x)}" alt=""></div>' for n,x in enumerate(s.get('steps',[]),1) if x!='freeze')
@@ -52,8 +56,8 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
    .sub is sized so "well, the" spans from the left edge of 0 to the right edge of 1 */
 .tr .txt{top:calc(7vh - .1673em);right:calc(7vh - .2451em);text-align:left;white-space:nowrap}
 .tr .sub{font-size:.16531em;line-height:1.15;margin:-.345em 0 0 .48737em;width:0}
-/* Hebrew: first letter's right ink edge sits on the right ink edge of the 2; -.27em keeps the same baseline as slide 1 */
-.tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:-.27em .58496em 0 auto}
+/* Hebrew: first letter's right ink edge sits on the right ink edge of the last digit; -.27em keeps the same baseline as slide 1 */
+.tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:-.27em 0 0 auto}
 </style></head><body>
 '''+'\n'.join(sec)+'''
 <script>
