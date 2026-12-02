@@ -1,4 +1,4 @@
-import base64, os
+import base64, os, heinlein
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 # Each slide: media file, kind, text, style
 slides=[
@@ -11,6 +11,8 @@ slides=[
       noshade=True),  # the top right tile is darkened in the image itself
  dict(media='media/s3.mp4', kind='video', text='03', size='min(34vh,50vw)', pos='tr',
       sub=['stop','cleansing','my aura'], ltr=True, shade=True, steps=['media/s3b.png']),
+ dict(kind='html', html=heinlein.html(), text='04', size='min(34vh,50vw)', pos='tr page',
+      sub=['specialisation','is for insects'], ltr=True, steps=['marks']),  # 'marks' draws the highlights and slashes
  dict(media='media/s5.jpeg', kind='img', text='05', size='min(34vh,50vw)', pos='tr',
       sub=['לא לוקחים','מפתח של חביתוש'], rtl=True, steps=['media/s5b.jpeg']),
 ]
@@ -21,16 +23,15 @@ def sub(s):
     if not s.get('sub'): return ''
     if s.get('rtl') or s.get('ltr'): return f'<div class="sub fit {"rtl" if s.get("rtl") else "ltr"}">'+''.join(f'<div>{l}</div>' for l in s['sub'])+'</div>'
     return '<div class="sub">'+''.join(f'<div style="margin-left:{-LSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
-def steps_attr(s): return ' data-steps="'+' '.join('freeze' if x=='freeze' else 'img' for x in s.get('steps',[]))+'"'
-def alts(s): return ''.join(f'<div class="alt{" noshade" if s.get("noshade") else ""}" data-step="{n}"><img class="media" src="data:image/{x.split('.')[-1]};base64,{b64(x)}" alt=""></div>' for n,x in enumerate(s.get('steps',[]),1) if x!='freeze')
+def steps_attr(s): return ' data-steps="'+' '.join(x if x in ('freeze','marks') else 'img' for x in s.get('steps',[]))+'"'
+def alts(s): return ''.join(f'<div class="alt{" noshade" if s.get("noshade") else ""}" data-step="{n}"><img class="media" src="data:image/{x.split('.')[-1]};base64,{b64(x)}" alt=""></div>' for n,x in enumerate(s.get('steps',[]),1) if x not in ('freeze','marks'))
 sec=[]
 for s in slides:
-    mime='video/mp4' if s['kind']=='video' else 'image/'+s['media'].split('.')[-1]
-    data=f"data:{mime};base64,{b64(s['media'])}"
-    if s['kind']=='video':
-        m=f'<video class="media" src="{data}" muted loop playsinline preload="auto"></video>'
+    if s['kind']=='html': m=s['html']
     else:
-        m=f'<img class="media" src="{data}" alt="">'
+        mime='video/mp4' if s['kind']=='video' else 'image/'+s['media'].split('.')[-1]
+        data=f"data:{mime};base64,{b64(s['media'])}"
+        m=f'<video class="media" src="{data}" muted loop playsinline preload="auto"></video>' if s['kind']=='video' else f'<img class="media" src="{data}" alt="">'
     sec.append(f'<section class="slide {s["pos"]}"{steps_attr(s)}>{m}{'<div class="shade"></div>' if s.get("shade") else ""}{alts(s)}<div class="txt" style="font-size:{s["size"]}">{s["text"]}{sub(s)}</div></section>')
 HEB=b64('fonts/Heebo-Hebrew-VF.woff2')
 FONT=b64('fonts/RobotoMono-ExtraLight.ttf')
@@ -58,14 +59,14 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .tr .sub{font-size:.16531em;line-height:1.15;margin:-.345em 0 0 .48737em;width:0}
 .tr .sub.fit.ltr{margin:0;line-height:1.1}
 .tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:0 0 0 auto;line-height:1.1}
-</style></head><body>
+'''+heinlein.CSS+'''</style></head><body>
 '''+'\n'.join(sec)+'''
 <script>
 const S=[...document.querySelectorAll('.slide')];let i=0;
 function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i+1}
 // Each slide walks through its data-steps before moving on; going back undoes them one by one.
 const steps=s=>s.dataset.steps?s.dataset.steps.split(' '):[];
-function setStep(s,n){s.step=n;const v=s.querySelector('video');
+function setStep(s,n){s.step=n;s.classList.toggle('marked',steps(s).slice(0,n).includes('marks'));const v=s.querySelector('video');
 if(v){if(steps(s).slice(0,n).includes('freeze'))v.pause();else v.play().catch(()=>{})}
 s.querySelectorAll('.alt').forEach(a=>a.classList.toggle('on',+a.dataset.step<=n))}
 const next=()=>{const s=S[i],n=s.step||0;n<steps(s).length?setStep(s,n+1):show(i+1)};
