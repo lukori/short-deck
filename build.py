@@ -71,11 +71,14 @@ const steps=s=>s.dataset.steps?s.dataset.steps.split(' '):[];
 function setStep(s,n){s.step=n;s.classList.toggle('marked',steps(s).slice(0,n).includes('marks'));const v=s.querySelector('video');
 if(v){if(steps(s).slice(0,n).includes('freeze'))v.pause();else v.play().catch(()=>{})}
 s.querySelectorAll('.alt').forEach(a=>a.classList.toggle('on',+a.dataset.step<=n))}
-const next=()=>{const s=S[i],n=s.step||0;n<steps(s).length?setStep(s,n+1):show(i+1)};
+// moving forward always enters a slide at its first view
+const next=()=>{const s=S[i],n=s.step||0;if(n<steps(s).length)setStep(s,n+1);else if(S[i+1]){setStep(S[i+1],0);show(i+1)}};
 const prev=()=>{const s=S[i],n=s.step||0;n>0?setStep(s,n-1):show(i-1)};
 addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
 else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
 else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+// number keys jump to the first view of that slide, with its steps undone
+else if(/^[1-9]$/.test(e.key)&&+e.key<=S.length&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const s=S[e.key-1];setStep(s,0);const v=s.querySelector('video');if(v)v.currentTime=0;show(e.key-1)}
 else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1)});
 addEventListener('click',e=>{e.clientX<innerWidth/3?prev():next()});
 let x0=null;addEventListener('touchstart',e=>x0=e.touches[0].clientX);
