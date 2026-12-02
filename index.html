@@ -33,6 +33,7 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .hl.y::before{background:linear-gradient(93deg,#dfe94a,#e8f23c 12%,#e2ec3f 85%,#d3de3a)}
 .hl.o::before{background:linear-gradient(93deg,#ff8f4d,#ff9a5c 20%,#ff8c47)}
 .marked .hl::before{clip-path:inset(0 0 0 0);transition-delay:var(--d)}
+.by .hl::before{clip-path:none} /* the name is highlighted from the start */
 .sl{position:relative;display:inline-block;width:0;height:0}
 .sl svg{position:absolute;overflow:visible}
 .sl path{fill:none;stroke:#d8321f;stroke-width:.21vw;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .2s ease-in,opacity 0s .2s}
