@@ -2,6 +2,8 @@ import base64, os, heinlein
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 # Each slide: media file, kind, text, style
 slides=[
+ # cover is index 0, so every other slide's index equals its number (keys, URL hash)
+ dict(kind='html', html='<div class="cover"><div>Turing<span class="sup">02</span></div><div class="l2">luka</div></div>', text='', size='1px', pos='coverpage'),
  dict(media='media/s1.mp4', kind='video', text='01', size='min(34vh,50vw)', pos='tr',
       sub=['well, the','jerk store','called...'],
       # steps: each click does the next step before moving on. 'freeze' stops the video; a file name fades that image in under the same text
@@ -61,11 +63,17 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .tr .sub{font-size:.16531em;line-height:1.15;margin:-.345em 0 0 .48737em;width:0}
 .tr .sub.fit.ltr{margin:0;line-height:1.1}
 .tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:0 0 0 auto;line-height:1.1}
-'''+heinlein.CSS+'''</style></head><body>
+'''+heinlein.CSS+'''/* cover: the word Turing is centred on screen, 02 hangs as a superscript; luka starts at the T's ink */
+.coverpage .txt{display:none}
+.cover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;text-align:left;white-space:nowrap;color:#fff;font:200 min(5.6vh,9vw)/1.3 "Roboto Mono",ui-monospace,Menlo,monospace}
+.cover>div{position:relative}
+.cover .sup{position:absolute;left:100%;top:0;font-size:.5em;line-height:1;transform:translateY(.3em);margin-left:.08em}
+.cover .l2{margin-left:-.062em}
+</style></head><body>
 '''+'\n'.join(sec)+'''
 <script>
 const S=[...document.querySelectorAll('.slide')];let i=0;
-function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i+1}
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i}
 // Each slide walks through its data-steps before moving on; going back undoes them one by one.
 const steps=s=>s.dataset.steps?s.dataset.steps.split(' '):[];
 function setStep(s,n){s.step=n;s.classList.toggle('marked',steps(s).slice(0,n).includes('marks'));const v=s.querySelector('video');
@@ -78,7 +86,7 @@ addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes
 else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
 else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
 // number keys jump to the first view of that slide, with its steps undone
-else if(/^[1-9]$/.test(e.key)&&+e.key<=S.length&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const s=S[e.key-1];setStep(s,0);const v=s.querySelector('video');if(v)v.currentTime=0;show(e.key-1)}
+else if(/^[0-9]$/.test(e.key)&&+e.key<S.length&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const s=S[+e.key];setStep(s,0);const v=s.querySelector('video');if(v)v.currentTime=0;show(+e.key)}
 else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1)});
 addEventListener('click',e=>{e.clientX<innerWidth/3?prev():next()});
 let x0=null;addEventListener('touchstart',e=>x0=e.touches[0].clientX);
@@ -97,6 +105,6 @@ else{el.style.marginLeft=n.l/k+'em';L.forEach((x,j)=>el.children[j].style.margin
 const top=LH/2+(L[0].a-L[0].d)/2-(rtl?.576:.75);
 el.style.marginTop=((.8985+GAP-1)/k-top)+'em'})}
 fit();
-show((parseInt(location.hash.slice(1))||1)-1);
+show(parseInt(location.hash.slice(1))||0);
 </script></body></html>'''
 open('index.html','w').write(html)
