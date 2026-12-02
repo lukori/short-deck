@@ -5,25 +5,22 @@ slides=[
  dict(media='media/s1.mp4', kind='video', text='01', size='min(34vh,50vw)', pos='tr',
       sub=['well, the','jerk store','called...'],
       # steps: each click does the next step before moving on. 'freeze' stops the video; a file name fades that image in under the same text
-      steps=['freeze','media/s1b.jpeg']),
+      steps=['media/s1b.jpeg']),
  dict(media='media/s2.mp4', kind='video', text='02', size='min(34vh,50vw)', pos='tr',
-      sub=['איזהו גיבור'], rtl=True),
+      sub=['איזהו גיבור'], rtl=True, steps=['media/s2b.jpeg'],
+      noshade=True),  # the top right tile is darkened in the image itself
  dict(media='media/s5.jpeg', kind='img', text='05', size='min(34vh,50vw)', pos='tr',
       sub=['לא לוקחים','מפתח של חביתוש'], rtl=True, steps=['media/s5b.jpeg']),
 ]
 def b64(p): return base64.b64encode(open(p,'rb').read()).decode()
 # Left side bearing (em) of each line's first glyph, so every line's ink starts exactly where the 0 starts
-# Right side bearing (em, Heebo 200) of each Hebrew line's first letter
-RSB={'ל':.0446,'מ':.0801,'א':.0539}
-# Right side bearing (em, Roboto Mono 200) of the number's last digit
-DIGIT={'2':.0967,'5':.0723}
 LSB={'w':.0342,'j':.0913,'c':.0830}
 def sub(s):
     if not s.get('sub'): return ''
-    if s.get('rtl'): return '<div class="sub rtl" style="margin-right:'+f"{DIGIT[s['text'][-1]]/.16531:.4f}"+'em">'+''.join(f'<div style="margin-right:{-RSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
+    if s.get('rtl'): return '<div class="sub rtl">'+''.join(f'<div>{l}</div>' for l in s['sub'])+'</div>'
     return '<div class="sub">'+''.join(f'<div style="margin-left:{-LSB[l[0]]}em">{l}</div>' for l in s['sub'])+'</div>'
 def steps_attr(s): return ' data-steps="'+' '.join('freeze' if x=='freeze' else 'img' for x in s.get('steps',[]))+'"'
-def alts(s): return ''.join(f'<div class="alt" data-step="{n}"><img class="media" src="data:image/jpeg;base64,{b64(x)}" alt=""></div>' for n,x in enumerate(s.get('steps',[]),1) if x!='freeze')
+def alts(s): return ''.join(f'<div class="alt{" noshade" if s.get("noshade") else ""}" data-step="{n}"><img class="media" src="data:image/jpeg;base64,{b64(x)}" alt=""></div>' for n,x in enumerate(s.get('steps',[]),1) if x!='freeze')
 sec=[]
 for s in slides:
     mime='video/mp4' if s['kind']=='video' else 'image/'+s['media'].split('.')[-1]
@@ -49,15 +46,15 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* alt: image shown by a later step, with a soft dark corner behind the text */
 .alt{position:absolute;inset:0;opacity:0;transition:opacity .5s ease}.alt.on{opacity:1}
-.alt::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60vw 85vh at 100% 0,rgba(0,0,0,.5),rgba(0,0,0,.32) 45%,transparent)}
+.alt::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 65vw 90vh at 100% 0,rgba(0,0,0,.5),rgba(0,0,0,.32) 45%,transparent)}
+.alt.noshade::after{display:none}
 .txt{position:absolute;color:#fff;font-family:"Roboto Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:200;line-height:1;text-shadow:0 2px 24px rgba(0,0,0,.35);direction:ltr}
 .center .txt{left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;white-space:nowrap}
-/* tr: top right. Offsets come from the font's ink bounds: top/right put the ink 7vh from both edges;
-   .sub is sized so "well, the" spans from the left edge of 0 to the right edge of 1 */
-.tr .txt{top:calc(7vh - .1673em);right:calc(7vh - .2451em);text-align:left;white-space:nowrap}
+/* tr: top right. The digits' cells sit in the same place on every slide; a 5 (widest) ends 7vh from the right edge, same as the top margin.
+   Slide 1 .sub: "well, the" spans from the left edge of 0 to the right edge of 1. Hebrew .sub.rtl is fitted by fit() */
+.tr .txt{top:calc(7vh - .1673em);right:calc(7vh - .0723em);text-align:left;white-space:nowrap}
 .tr .sub{font-size:.16531em;line-height:1.15;margin:-.345em 0 0 .48737em;width:0}
-/* Hebrew: first letter's right ink edge sits on the right ink edge of the last digit; -.27em keeps the same baseline as slide 1 */
-.tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:-.27em 0 0 auto}
+.tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:0 0 0 auto;line-height:1.1}
 </style></head><body>
 '''+'\n'.join(sec)+'''
 <script>
@@ -77,6 +74,20 @@ else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1)});
 addEventListener('click',e=>{e.clientX<innerWidth/3?prev():next()});
 let x0=null;addEventListener('touchstart',e=>x0=e.touches[0].clientX);
 addEventListener('touchend',e=>{if(x0===null)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)(d<0?next:prev)();x0=null});
+// Hebrew lockup: the longest line spans exactly the width of the number (ink edge to ink edge), capped at MAX for very short text.
+async function fit(){const MAX=.3,GAP=.12,LH=1.1;
+await Promise.all([document.fonts.load('200 99px Heebo','א'),document.fonts.load('200 99px "Roboto Mono"','0')]);
+const c=document.createElement('canvas').getContext('2d');c.textAlign='left';
+const m=(f,t)=>{c.font='200 1000px '+f;const x=c.measureText(t);return {l:-x.actualBoundingBoxLeft/1000,r:x.actualBoundingBoxRight/1000,w:x.width/1000,a:x.fontBoundingBoxAscent/1000,d:x.fontBoundingBoxDescent/1000}};
+document.querySelectorAll('.sub.rtl').forEach(el=>{const n=m('"Roboto Mono"',el.parentNode.firstChild.textContent.trim());
+const L=[...el.children].map(d=>m('Heebo,"Roboto Mono"',d.textContent));
+const k=Math.min(MAX,(n.r-n.l)/Math.max(...L.map(x=>x.r-x.l)));
+el.style.fontSize=k+'em';el.style.marginRight=(n.w-n.r)/k+'em';
+L.forEach((x,j)=>el.children[j].style.marginRight=-(x.w-x.r)+'em');
+// number's ink ends at .8985em of its 1em box; Hebrew letters are .576em tall on a baseline centred in LH
+const top=LH/2+(L[0].a-L[0].d)/2-.576;
+el.style.marginTop=((.8985+GAP-1)/k-top)+'em'})}
+fit();
 show((parseInt(location.hash.slice(1))||1)-1);
 </script></body></html>'''
 open('index.html','w').write(html)
