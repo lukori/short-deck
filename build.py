@@ -36,7 +36,7 @@ for s in slides:
         mime='video/mp4' if s['kind']=='video' else 'image/'+s['media'].split('.')[-1]
         data=f"data:{mime};base64,{b64(s['media'])}"
         m=f'<video class="media" src="{data}" muted loop playsinline preload="auto"></video>' if s['kind']=='video' else f'<img class="media" src="{data}" alt="">'
-    sec.append(f'<section class="slide {s["pos"]}"{steps_attr(s)}>{m}{'<div class="shade"></div>' if s.get("shade") else ""}{alts(s)}<div class="txt" style="font-size:{s["size"]}">{s["text"]}{sub(s)}</div></section>')
+    sec.append(f'<section class="slide {s["pos"]}"{steps_attr(s)}>{m}{'<div class="shade"></div>' if s.get("shade") else ""}{alts(s)}<div class="txt" style="font-size:{s["size"]}"><span class="n">{s["text"]}</span>{sub(s)}</div></section>')
 HEB=b64('fonts/Heebo-Hebrew-VF.woff2')
 FONT=b64('fonts/RobotoMono-ExtraLight.ttf')
 html='''<!DOCTYPE html>
@@ -63,7 +63,15 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .tr .sub{font-size:.16531em;line-height:1.15;margin:-.345em 0 0 .48737em;width:0}
 .tr .sub.fit.ltr{margin:0;line-height:1.1}
 .tr .sub.rtl{font-family:"Heebo","Roboto Mono",sans-serif;direction:rtl;text-align:right;margin:0 0 0 auto;line-height:1.1}
-'''+heinlein.CSS+'''/* cover: the word Turing is centred on screen, 02 hangs as a superscript; luka starts at the T's ink */
+'''+heinlein.CSS+'''/* the visible number is one fixed pair of reels above all slides (#num); the number inside each slide only keeps the layout */
+.txt .n{visibility:hidden}
+#num{position:fixed;font-size:min(34vh,50vw);top:calc(7vh - .1673em);right:calc(7vh - .0723em);display:flex;direction:ltr;height:1em;pointer-events:none;color:#fff;font-family:"Roboto Mono",ui-monospace,Menlo,monospace;font-weight:200;line-height:1;filter:drop-shadow(0 2px 12px rgba(0,0,0,.35));transition:opacity .4s,color .4s,filter .4s}
+#num.dark{color:#000;filter:drop-shadow(0 2px 12px rgba(0,0,0,0))}#num.off{opacity:0}
+#num i{font-style:normal;width:.6001em;height:1em;overflow:hidden;-webkit-mask:linear-gradient(transparent .1em,#000 .16em,#000 .9em,transparent .97em);mask:linear-gradient(transparent .1em,#000 .16em,#000 .9em,transparent .97em)}
+#num b{display:block;font-weight:200}#num b span{display:block;height:1em}
+#num.ready b{transition:transform .75s cubic-bezier(.25,.9,.25,1) .12s}
+@media (prefers-reduced-motion:reduce){#num.ready b{transition:none}}
+/* cover: the word Turing is centred on screen, 02 hangs as a superscript; luka starts at the T's ink */
 .coverpage{background:#fff}.coverpage .txt{display:none}
 .cover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;text-align:left;white-space:nowrap;color:#000;font:200 min(5.6vh,9vw)/1.3 "Roboto Mono",ui-monospace,Menlo,monospace}
 .cover>div{position:relative}
@@ -71,9 +79,15 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 .cover .l2{margin-left:-.062em}
 </style></head><body>
 '''+'\n'.join(sec)+'''
+<div id="num" class="off">'''+2*('<i><b>'+''.join(f'<span>{d}</span>' for d in range(10))+'</b></i>')+'''</div>
 <script>
+// number reels: digits roll up going forward, down going back
+const N=document.getElementById('num'),R=[...N.querySelectorAll('b')];
+function roll(s){const t=s.querySelector('.n').textContent.trim();N.classList.toggle('off',!t);
+N.classList.toggle('dark',s.matches('.page,.coverpage'));
+[...(t||'00')].forEach((d,k)=>R[k].style.transform=`translateY(-${d}em)`)}
 const S=[...document.querySelectorAll('.slide')];let i=0;
-function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i}
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i;roll(S[i])}
 // Each slide walks through its data-steps before moving on; going back undoes them one by one.
 const steps=s=>s.dataset.steps?s.dataset.steps.split(' '):[];
 function setStep(s,n){s.step=n;s.classList.toggle('marked',steps(s).slice(0,n).includes('marks'));const v=s.querySelector('video');
@@ -106,5 +120,6 @@ const top=LH/2+(L[0].a-L[0].d)/2-(rtl?.576:.75);
 el.style.marginTop=((.8985+GAP-1)/k-top)+'em'})}
 fit();
 show(parseInt(location.hash.slice(1))||0);
+requestAnimationFrame(()=>requestAnimationFrame(()=>N.classList.add('ready')));
 </script></body></html>'''
 open('index.html','w').write(html)
