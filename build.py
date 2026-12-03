@@ -2,8 +2,11 @@ import base64, os, heinlein
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 # Each slide: media file, kind, text, style
 slides=[
- # cover is index 0, so every other slide's index equals its number (keys, URL hash)
- dict(kind='html', html='<div class="cover"><div>Turing<span class="sup">02</span></div><div class="l2">luka</div></div>', text='', size='1px', pos='coverpage'),
+ # number keys and the URL hash use the slide's text ('02' -> 2); slides without a number give their own 'key'
+ dict(kind='html', html='<div class="cover"><div>Turing<span class="sup">02</span></div><div class="l2">luka</div></div>', text='', key='0', size='1px', pos='coverpage'),
+ dict(kind='html', html='''<svg class="venn" viewBox="-22 -18.69 44 42"><g><circle cx="8" cy="-4.62" r="13"/><circle cx="-8" cy="-4.62" r="13"/><circle cx="0" cy="9.24" r="13"/></g>
+<text x="13.4" y="-7.6">עולם</text><text x="13.4" y="-2.8">פיזי</text><text x="-13.4" y="-7.6">עולם</text><text x="-13.4" y="-2.8">רגשי</text><text x="0" y="16.3">שכל</text></svg>''',
+      text='', key='0.5', size='1px', pos='coverpage'),
  dict(media='media/s1.mp4', kind='video', text='01', size='min(34vh,50vw)', pos='tr',
       sub=['well, the','jerk store','called...'],
       # steps: each click does the next step before moving on. 'freeze' stops the video; a file name fades that image in under the same text
@@ -36,7 +39,7 @@ for s in slides:
         mime='video/mp4' if s['kind']=='video' else 'image/'+s['media'].split('.')[-1]
         data=f"data:{mime};base64,{b64(s['media'])}"
         m=f'<video class="media" src="{data}" muted loop playsinline preload="auto"></video>' if s['kind']=='video' else f'<img class="media" src="{data}" alt="">'
-    sec.append(f'<section class="slide {s["pos"]}"{steps_attr(s)}>{m}{'<div class="shade"></div>' if s.get("shade") else ""}{alts(s)}<div class="txt" style="font-size:{s["size"]}"><span class="n">{s["text"]}</span>{sub(s)}</div></section>')
+    sec.append(f'<section class="slide {s["pos"]}" data-k="{s.get('key') or int(s['text'])}"{steps_attr(s)}>{m}{'<div class="shade"></div>' if s.get("shade") else ""}{alts(s)}<div class="txt" style="font-size:{s["size"]}"><span class="n">{s["text"]}</span>{sub(s)}</div></section>')
 HEB=b64('fonts/Heebo-Hebrew-VF.woff2')
 FONT=b64('fonts/RobotoMono-ExtraLight.ttf')
 html='''<!DOCTYPE html>
@@ -72,6 +75,9 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 #num.ready b{transition:transform .75s cubic-bezier(.25,.9,.25,1) .12s}
 @media (prefers-reduced-motion:reduce){#num.ready b{transition:none}}
 /* cover: the word Turing is centred on screen, 02 hangs as a superscript; luka starts at the T's ink */
+/* Venn: 1 svg unit = 1vh; text 4.6vh (cover is 5.6vh), line weight matches the letters */
+.venn{position:absolute;left:50%;top:50%;width:min(44vh,90vw);transform:translate(-50%,-50%);direction:rtl}
+.venn circle{fill:none;stroke:#000;stroke-width:.2}.venn text{font:200 4.6px "Heebo",sans-serif;text-anchor:middle;fill:#000}
 .coverpage{background:#fff}.coverpage .txt{display:none}
 .cover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;text-align:left;white-space:nowrap;color:#000;font:200 min(5.6vh,9vw)/1.3 "Roboto Mono",ui-monospace,Menlo,monospace}
 .cover>div{position:relative}
@@ -86,8 +92,8 @@ const N=document.getElementById('num'),R=[...N.querySelectorAll('b')];
 function roll(s){const t=s.querySelector('.n').textContent.trim();N.classList.toggle('off',!t);
 N.classList.toggle('dark',s.matches('.page,.coverpage'));
 [...(t||'00')].forEach((d,k)=>R[k].style.transform=`translateY(-${d}em)`)}
-const S=[...document.querySelectorAll('.slide')];let i=0;
-function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=i;roll(S[i])}
+const S=[...document.querySelectorAll('.slide')];let i=0;const byKey=k=>S.findIndex(s=>s.dataset.k===k);
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===i);const v=s.querySelector('video');if(v){if(k===i){if(!s.step&&v.paused){v.currentTime=0;v.play().catch(()=>{})}}else v.pause()}});location.hash=S[i].dataset.k;roll(S[i])}
 // Each slide walks through its data-steps before moving on; going back undoes them one by one.
 const steps=s=>s.dataset.steps?s.dataset.steps.split(' '):[];
 function setStep(s,n){s.step=n;s.classList.toggle('marked',steps(s).slice(0,n).includes('marks'));const v=s.querySelector('video');
@@ -100,7 +106,7 @@ addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' ','Enter'].includes
 else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
 else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
 // number keys jump to the first view of that slide, with its steps undone
-else if(/^[0-9]$/.test(e.key)&&+e.key<S.length&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const s=S[+e.key];setStep(s,0);const v=s.querySelector('video');if(v)v.currentTime=0;show(+e.key)}
+else if(/^[0-9]$/.test(e.key)&&byKey(e.key)>=0&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const n=byKey(e.key),s=S[n];setStep(s,0);const v=s.querySelector('video');if(v)v.currentTime=0;show(n)}
 else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1)});
 addEventListener('click',e=>{e.clientX<innerWidth/3?prev():next()});
 let x0=null;addEventListener('touchstart',e=>x0=e.touches[0].clientX);
@@ -119,7 +125,7 @@ else{el.style.marginLeft=n.l/k+'em';L.forEach((x,j)=>el.children[j].style.margin
 const top=LH/2+(L[0].a-L[0].d)/2-(rtl?.576:.75);
 el.style.marginTop=((.8985+GAP-1)/k-top)+'em'})}
 fit();
-show(parseInt(location.hash.slice(1))||0);
+show(Math.max(0,byKey(location.hash.slice(1))));
 requestAnimationFrame(()=>requestAnimationFrame(()=>N.classList.add('ready')));
 </script></body></html>'''
 open('index.html','w').write(html)
