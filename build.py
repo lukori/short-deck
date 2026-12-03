@@ -5,7 +5,7 @@ slides=[
  # number keys and the URL hash use the slide's text ('02' -> 2); slides without a number give their own 'key'
  dict(kind='html', html='<div class="cover"><div>Turing<span class="sup">02</span></div><div class="l2">luka</div></div>', text='', key='0', size='1px', pos='coverpage'),
  dict(kind='html', html='''<svg class="venn" viewBox="-22 -18.69 44 42"><g><circle cx="8" cy="-4.62" r="13"/><circle cx="-8" cy="-4.62" r="13"/><circle cx="0" cy="9.24" r="13"/></g>
-<text x="13.4" y="-7.6">עולם</text><text x="13.4" y="-2.8">פיזי</text><text x="-13.4" y="-7.6">עולם</text><text x="-13.4" y="-2.8">רגשי</text><text x="0" y="16.3">שכל</text></svg>''',
+<text x="13.4" y="-7.15">עולם</text><text x="13.4" y="-4.25">פיזי</text><text x="-13.4" y="-7.15">עולם</text><text x="-13.4" y="-4.25">רגשי</text><text x="0" y="15.77">שכל</text></svg>''',
       text='', key='0.5', size='1px', pos='coverpage'),
  dict(media='media/s1.mp4', kind='video', text='01', size='min(34vh,50vw)', pos='tr',
       sub=['well, the','jerk store','called...'],
@@ -75,9 +75,9 @@ html,body{height:100%;background:#000;overflow:hidden;cursor:none}
 #num.ready b{transition:transform .75s cubic-bezier(.25,.9,.25,1) .12s}
 @media (prefers-reduced-motion:reduce){#num.ready b{transition:none}}
 /* cover: the word Turing is centred on screen, 02 hangs as a superscript; luka starts at the T's ink */
-/* Venn: 1 svg unit = 1vh; text 4.6vh (cover is 5.6vh), line weight matches the letters */
+/* Venn: 1 svg unit = 1vh; text 2.76vh (cover is 5.6vh) */
 .venn{position:absolute;left:50%;top:50%;width:min(44vh,90vw);transform:translate(-50%,-50%);direction:rtl}
-.venn circle{fill:none;stroke:#000;stroke-width:.2}.venn text{font:200 4.6px "Heebo",sans-serif;text-anchor:middle;fill:#000}
+.venn circle{fill:none;stroke:#000;stroke-width:.2}.venn text{font:200 2.76px "Heebo",sans-serif;text-anchor:middle;fill:#000}
 .coverpage{background:#fff}.coverpage .txt{display:none}
 .cover{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);direction:ltr;text-align:left;white-space:nowrap;color:#000;font:200 min(5.6vh,9vw)/1.3 "Roboto Mono",ui-monospace,Menlo,monospace}
 .cover>div{position:relative}
